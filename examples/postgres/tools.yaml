@@ -1,0 +1,47 @@
+kind: source
+name: shop-pg
+type: postgres
+host: ${PGHOST:127.0.0.1}
+port: ${PGPORT:55432}
+database: shop
+user: ${PGUSER:tp}
+password: ${PGPASSWORD}
+---
+kind: tool
+name: search-orders
+type: postgres-sql
+source: shop-pg
+description: Find a customer's orders, newest first.
+parameters:
+  - name: customer_id
+    type: integer
+    description: The customer's ID.
+  - name: limit
+    type: integer
+    description: Maximum rows to return.
+    default: 20
+statement: SELECT id, customer_id, total::float AS total, created_at::text FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT $2;
+---
+kind: tool
+name: order-stats
+type: postgres-sql
+source: shop-pg
+description: Order count and revenue per customer, top N.
+parameters:
+  - name: top
+    type: integer
+    description: How many customers.
+    default: 5
+statement: SELECT customer_id, count(*) AS orders, sum(total)::float AS revenue FROM orders GROUP BY customer_id ORDER BY revenue DESC LIMIT $1;
+---
+kind: tool
+name: execute-sql
+type: postgres-execute-sql
+source: shop-pg
+description: Run any SQL statement against the shop database. It can change data, so it is not in the reporting group.
+---
+kind: group
+name: reporting
+description: Read-only reporting tools.
+tools:
+  - order-stats

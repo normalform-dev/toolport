@@ -1,0 +1,26 @@
+{
+  "name": "toolport",
+  "version": "0.1.0",
+  "description": "Run MCP Toolbox database tools as commands, through MCPorter",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "tp": "src/cli.ts"
+  },
+  "scripts": {
+    "build": "bun build --compile --minify --bytecode src/cli.ts --outfile bin/tp",
+    "test": "bun test",
+    "test:contract": "bun test tests/contract.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "format": "biome format --write src"
+  },
+  "dependencies": {
+    "mcporter": ">=0.17.2 <1.0.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/bun": "latest",
+    "typescript": "^5"
+  }
+}

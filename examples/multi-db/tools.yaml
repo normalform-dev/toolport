@@ -1,0 +1,53 @@
+# Two databases in one config: live orders in Postgres (examples/postgres/setup.sh
+# starts it) and an archive of old orders in SQLite. Each tool names its source.
+kind: source
+name: live
+type: postgres
+host: ${PGHOST:127.0.0.1}
+port: ${PGPORT:55432}
+database: shop
+user: ${PGUSER:tp}
+password: ${PGPASSWORD}
+---
+kind: source
+name: archive
+type: sqlite
+database: ../sqlite/shop.db
+---
+kind: tool
+name: orders
+type: postgres-sql
+source: live
+description: A customer's live orders, newest first.
+parameters:
+  - name: customer_id
+    type: integer
+    description: The customer's ID.
+  - name: limit
+    type: integer
+    description: Maximum rows to return.
+    default: 20
+statement: SELECT id, customer_id, total::float AS total, created_at::text FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT $2;
+---
+kind: tool
+name: archived-orders
+type: sqlite-sql
+source: archive
+description: A customer's archived orders, newest first.
+parameters:
+  - name: customer_id
+    type: integer
+    description: The customer's ID.
+statement: SELECT id, customer_id, total, created_at FROM orders WHERE customer_id = ? ORDER BY created_at DESC;
+---
+kind: tool
+name: top-customers
+type: postgres-sql
+source: live
+description: The customers with the most live revenue.
+parameters:
+  - name: top
+    type: integer
+    description: How many customers.
+    default: 3
+statement: SELECT customer_id, sum(total)::float AS revenue FROM orders GROUP BY customer_id ORDER BY revenue DESC LIMIT $1;

@@ -1,0 +1,37 @@
+kind: source
+name: shop-db
+type: sqlite
+database: ./shop.db
+---
+kind: tool
+name: search-orders
+type: sqlite-sql
+source: shop-db
+description: Find a customer's orders, newest first.
+parameters:
+  - name: customer_id
+    type: integer
+    description: The customer's ID.
+  - name: limit
+    type: integer
+    description: Maximum rows to return.
+    default: 20
+statement: SELECT * FROM orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT ?;
+---
+kind: tool
+name: order-count
+type: sqlite-sql
+source: shop-db
+description: Count all orders.
+statement: SELECT count(*) AS n FROM orders;
+---
+kind: tool
+name: slow-sum
+type: sqlite-sql
+source: shop-db
+description: Deliberately slow query for concurrency tests.
+parameters:
+  - name: n
+    type: integer
+    description: Iterations.
+statement: WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < ?) SELECT sum(x) AS s FROM c;

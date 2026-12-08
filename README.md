@@ -1,6 +1,10 @@
 # toolport (`tp`)
 
-`tp` turns the database tools in an [MCP Toolbox for Databases](https://github.com/googleapis/mcp-toolbox) config into terminal commands. (MCP, the Model Context Protocol, is a standard way for AI applications to call tools; you don't need to know it to use `tp`.) You describe each tool, a named SQL statement with typed parameters, in a `tools.yaml` file, and you can call it straight away as `tp <tool> --param value`. There is no build step and no server to start, and results come back as JSON, so scripts and AI agents can use them directly.
+`tp` is a command-line tool for running saved SQL queries. Each query is kept in a `tools.yaml` file as a named tool with typed parameters, and `tp` turns every tool in that file into a terminal command, so a query called `search-orders` that takes a customer ID runs as `tp search-orders --customer-id 42`. `tp` prints the results as JSON, which makes it easy to call from shell scripts and AI agents.
+
+## MCP Toolbox for Databases
+
+The `tools.yaml` format comes from [MCP Toolbox for Databases](https://github.com/googleapis/mcp-toolbox), an open-source project from Google that serves database tools to AI applications over MCP, the Model Context Protocol. `tp` runs each tool through Toolbox behind the scenes, which means it works with any of the more than 30 databases that Toolbox supports, including Postgres, MySQL, SQLite and the Google Cloud databases (see the full list of [supported sources](https://mcp-toolbox.dev/integrations/)), and you never have to deal with MCP yourself.
 
 ## What you need
 
@@ -26,6 +30,26 @@ The SQLite example needs no database setup: its database file, `shop.db`, is in 
 
 ```bash
 cd examples/sqlite
+```
+
+Its `tools.yaml` defines a database source and the tools that query it. Here are the source and one of its tools, trimmed down:
+
+```yaml
+kind: source
+name: shop-db
+type: sqlite
+database: ./shop.db
+---
+kind: tool
+name: search-orders
+type: sqlite-sql
+source: shop-db
+description: Find a customer's orders, newest first.
+parameters:
+  - name: customer_id
+    type: integer
+    description: The customer's ID.
+statement: SELECT * FROM orders WHERE customer_id = ? ORDER BY created_at DESC;
 ```
 
 List the tools:
